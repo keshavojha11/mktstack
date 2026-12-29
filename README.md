@@ -1,10 +1,12 @@
 # mktstack
 
-**Marketing for founders who would rather be building.**
+**Your home page says €64. Your store says €69. Nobody told you.**
 
-mktstack works inside Claude Code. It finds what your website gets wrong and writes the fix. It finds people who are asking for what you sell and writes the reply. You decide what goes out.
+mktstack reads your website, finds where it contradicts itself, and writes the fix. Then it finds people who need your product and writes the reply. You press send.
 
-For solo founders with a live website and no marketing team. Free, MIT license, no account and no API key.
+Marketing for founders who would rather be building. It works inside Claude Code. Free, MIT license, no account and no API key.
+
+![A terminal: /mktstack reads a site and reports three mistakes, with the fix for each](docs/demo.gif)
 
 ## Start
 
@@ -26,26 +28,21 @@ You need [Node.js](https://nodejs.org) to install it, and Python 3.8 or later.
 
 ## What you get
 
-This is from a real Mac app. We are not part of it, so we left its name out.
+From our test on a real Mac app. It found 8 mistakes, and all 8 were real. We are not part of the app, so we left its name out. Three of them:
 
-```
-8 mistakes. Three of them:
+**1. The home page and the store show different prices**
+- Home page: "€64 / license"
+- Store: "1 Pro License", €69
+- **Fix:** €69 / license. Or change the store. You decide.
 
-1  Your home page and your store show different prices
-   Home page   "€64 / license"
-   Store       "1 Pro License"  €69
-   Fix         €69 / license   (or change the store. You decide)
+**2. The help page turns away buyers that the app supports**
+- Help page: "we currently require iPhone 15 or newer"
+- App Store: iPhone 13 or newer
+- **Fix:** You need an iPhone 13 or newer.
 
-2  Your help page turns away buyers that your app supports
-   Help page   "we currently require iPhone 15 or newer"
-   App Store   iPhone 13 or newer
-   Fix         You need an iPhone 13 or newer.
-
-3  Three public pages still show template text
-   A page      "Feature A", "Add Text", "Placeholder text"
-   Fix         Take them down until they are ready.
-```
-
+**3. Three public pages still show template text**
+- On the pages: "Feature A", "Add Text", "Placeholder text"
+- **Fix:** Take them down until they are ready.
 
 ## How you use it
 
@@ -65,7 +62,7 @@ It remembers what you tried and what came of it, so next week does not start fro
 - **It does not post, send or pay.** It prepares the work and stops. You do the rest.
 - **Your work stays with you.** It is plain text in `.market/` in your project, and Git ignores that folder. mktstack has no tracking. The AI model behind your agent sees the pages it reads, as always. The installer collects anonymous usage data unless you set `DISABLE_TELEMETRY=1`.
 - **You can read all of it.** Short text files and Python scripts, with nothing else to download.
-- **It uses tokens.** A check of 21 to 30 pages took about 316,000 in our test. A larger site can take more.
+- **It takes a few minutes and uses tokens.** Our latest check of a large site took about 5 minutes. A check of 21 to 30 pages took about 316,000 tokens in our test. A larger site can take more.
 - **It can be wrong.** 2 of its 18 findings in our test were not mistakes. Open both links before you change a page.
 - **To remove it:** `npx skills remove mktstack`
 
@@ -77,7 +74,7 @@ Use it if you want the routine: what to check, what you tried and who to answer 
 
 ## Why we built it this way
 
-We read 1,152 threads, almost all on Reddit. 109 named a clear marketing need, and the most common was the first customers, in 39. So `/mktstack` starts there. [What founders said](research/what-indie-founders-want.md)
+We read 1,152 threads, almost all on Reddit. 109 named a clear marketing need, and the most common was getting the first customers, in 39. So after the site check, `/mktstack` looks for people who need you. [What founders said](research/what-indie-founders-want.md)
 
 ## More
 
