@@ -1,0 +1,3 @@
+Save the answer to the founder as `out/answer.md` (one screen, at most 400 words) and the finished work as other files in `out/` (in total at most 1,200 words; pictures are fine).
+
+Limits: use only WebSearch, WebFetch, Bash, Read, Write and Edit. No Firecrawl, memory, browser or other connected tools, no Monid key and no helper agents. At most 25 web calls. In Bash, `replay-env curl -s <address>` opens saved copies of the product's home and price page. Other addresses answer 504 there, so use your web tools for them. The founder will not answer questions. Do not sign up, submit, send, pay or publish. Do not read outside your folder. Never invent facts. End with a reply of at most 3 lines.

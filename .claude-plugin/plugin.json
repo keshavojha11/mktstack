@@ -1,0 +1,19 @@
+{
+  "name": "mktstack",
+  "version": "3.1.0",
+  "description": "Finds what your website gets wrong and writes the fix. Looks each day for people who need your product and writes the reply. You post, it never does. Plus 14 marketing skills for solo founders.",
+  "author": {
+    "name": "Keshav Ojha",
+    "url": "https://github.com/keshavojha11"
+  },
+  "homepage": "https://github.com/keshavojha11/mktstack",
+  "repository": "https://github.com/keshavojha11/mktstack",
+  "license": "MIT",
+  "keywords": [
+    "marketing",
+    "landing-page",
+    "launch",
+    "seo",
+    "copywriting"
+  ]
+}

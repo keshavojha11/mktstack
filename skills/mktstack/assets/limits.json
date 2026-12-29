@@ -1,0 +1,49 @@
+{
+  "x": {
+    "fields": {
+      "body": 280
+    },
+    "source": "https://docs.x.com/fundamentals/counting-characters",
+    "checked": "2026-12-24"
+  },
+  "linkedin": {
+    "fields": {
+      "body": 3000
+    },
+    "source": "https://www.linkedin.com/help/linkedin/answer/a528176",
+    "checked": "2026-12-24"
+  },
+  "google-ads": {
+    "fields": {
+      "headline": 30,
+      "description": 90,
+      "path": 15
+    },
+    "source": "https://support.google.com/google-ads/answer/7684791",
+    "checked": "2026-12-24"
+  },
+  "product-hunt": {
+    "fields": {
+      "name": 40,
+      "tagline": 60,
+      "description": 500,
+      "body": 5000
+    },
+    "source": "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page",
+    "checked": "2026-12-24"
+  },
+  "no-fixed-limit": [
+    "email",
+    "landing-page",
+    "seo",
+    "ai-search",
+    "founder-content",
+    "pr",
+    "hacker-news",
+    "communities",
+    "partnerships",
+    "referral",
+    "short-video",
+    "meta-ads"
+  ]
+}

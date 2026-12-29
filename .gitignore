@@ -1,0 +1,14 @@
+examples/real-run/
+evals/results/
+launch-kit/
+.market/
+__pycache__/
+node_modules/
+.vercel/
+.env*
+.DS_Store
+out/
+benchmark/blind/
+benchmark/runs/
+benchmark/keys/
+benchmark/judged/
