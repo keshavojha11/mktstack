@@ -46,7 +46,6 @@ This is from a real Mac app. We are not part of it, so we left its name out.
    Fix         Take them down until they are ready.
 ```
 
-<!-- Add one real /mktstack today result here before launch: the question, the reply, and what came of it. With permission. -->
 
 ## How you use it
 
