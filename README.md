@@ -52,6 +52,9 @@ It reads up to 100 pages and finds prices, limits and promises that contradict e
 **From then on: `/mktstack`**
 It remembers your product. It tells you the one or two things to do next, with the text ready to paste. First it looks through the last 7 days for people who need your product now, three at most. It checks the rules of that community, or gives you the link when it cannot open them, and writes the reply, the answers to expect and what to say next. Some days there is nobody. Then you get a small job that is easy to forget, such as the next fix for your site or a test of your signup.
 
+**Finding people works best with a Monid key**
+Without a key, your agent uses its normal web search. That often cannot open Reddit, so it finds fewer fresh posts. With [your own Monid key](docs/monid.md), mktstack searches Reddit and X from the last 7 days and reads the comments. Those searches are free, with daily limits. A paid lookup shows its price first and needs your yes. The website check needs no key.
+
 **When you need one thing: just ask**
 "Check my rivals' prices." "Write my launch post." "Why does nobody finish signup?" [See everything it can do](docs/skills.md).
 
@@ -79,7 +82,6 @@ We read 1,152 threads, almost all on Reddit. 109 named a clear marketing need, a
 ## More
 
 **Agents:** tested in Claude Code on a Mac. It installs in Codex, but nobody has run it there yet. [Cursor, Antigravity and others](docs/agents.md)<br>
-**More data:** it can read more of Reddit, X and app reviews [with your own Monid key](docs/monid.md). Optional.<br>
 **Something wrong?** [Open an issue](https://github.com/keshavojha11/mktstack/issues) with what you typed and what you got.
 
 [All skills](docs/skills.md) · [Benchmark](benchmark) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
