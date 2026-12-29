@@ -41,12 +41,12 @@ class AdapterTest(unittest.TestCase):
         market = load(".claude-plugin/marketplace.json")["plugins"]
         self.assertEqual([(p["name"], p["source"], p["description"]) for p in market], [("mktstack", "./", claude["description"])])
 
-    def test_every_command_has_a_file_and_is_in_the_readme(self):
+    def test_every_command_has_a_file_and_is_in_the_docs(self):
         self.assertEqual(len(COMMANDS), 14)
         self.assertEqual(sorted(COMMANDS), sorted(path.stem for path in (SKILL / "references").glob("*.md")))
         self.assertEqual(COMMANDS, mkt.COMMANDS)
-        readme = re.findall(r"(?m)^\| (?:\*\*\w+\*\*)? ?\| `([a-z]+)` \|", (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertEqual(readme, COMMANDS)
+        listed = re.findall(r"(?m)^\| (?:\*\*\w+\*\*)? ?\| `(/?[a-z]+)` \|", (ROOT / "docs" / "skills.md").read_text(encoding="utf-8").replace("`/mktstack` |", "`today` |"))
+        self.assertEqual(listed, COMMANDS)
 
     def test_skill_shape(self):
         self.assertLess(len(TEXT.splitlines()), 200)

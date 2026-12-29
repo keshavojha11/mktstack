@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.0
+
+- One thing to remember. `/mktstack <address>` once, then `/mktstack` whenever you want your next step. `/mktstack today` still works.
+- The first answer comes in one reply: what it understood from your site, the three worst mistakes with the fix, and one question at the end. The answer to it starts the search for people.
+- Every later answer starts with what you have to do. There is always a next step, and the skipped threads are one line.
+- What it learned is saved by the new `mkt.py setup`. Nobody is asked twice. Two more questions are optional and come on later days, one at a time.
+- No reply may name the product or claim a connection before the user says that they are the founder or on the team. The script catches the common cases, also in the prepared answers. It cannot catch every wording, so read a reply before you post it.
+- The check of a reply now works from the first day. Before, it knew the product only after `mkt.py look`, so it could let a product name or link through. It reads only the text to post, and it asks for "I work on X" when the product is named.
+- Search tags are read only from the page's own head. A test run had called a home page hidden from Google because of a robot check embedded in it. noindex now needs the server's HTML, the header and a search to agree. Otherwise it is "not sure". What is not sure stands under "Only you know", never among the mistakes or in their count.
+- A finding is not a mistake when the two pages may be about different products, or when an answer from the founder could make it disappear.
+- `/mktstack` drops a person whom the product does not fit on price, and writes no reply that recommends a rival.
+- A shorter README. All skills and the Monid key have their own page in `docs`.
+
 ## 3.1.0
 
 From a real run by the owner: the skill found the right kind of person and then stopped.
@@ -58,7 +71,7 @@ Built after an audit in which version 0.4 lost to plain Claude on 17 of 24 reque
 - The [benchmark](benchmark) is in the repository: prompts, rules, scores and losses.
 - `--yes` is gone from `mkt.py data`. An agent could add it without asking. A paid lookup now runs only in the user's own terminal, after a typed yes.
 - `data check --try` asks before each lookup when a person runs it, and can try your own details.
-- Removed: `done`, `skip`, `found`, `bet`, `settle`, `bets`, `plan`, `sample`, `budget` and `card` in `mkt.py`, and the old `fix` test. They are in commit `ca4dcbf`.
+- Removed: `done`, `skip`, `found`, `bet`, `settle`, `bets`, `plan`, `sample`, `budget` and `card` in `mkt.py`, and the old `fix` test. They are in commit `ca4dcbf` of our private history.
 
 ## 0.4.0 - 2026-12-26
 

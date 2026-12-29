@@ -78,7 +78,7 @@ Two fresh agents reviewed the repo: one followed the README as a first-time user
 - **Tiny trial, 2026-12-25:** four Haiku readers, two on a vague page and two on a clear one. Both on the vague page could not say what it did, and both on the clear page could. Their characters hardly showed, and each used about 98,000 tokens in our setup, which loads many tools. So answers are now limited to 15 words and the default is five readers, not ten. The new wording has not been tried.
 
 ## Solo founder, 2026-12-25
-- **The product is for one founder with a coding agent.** Nothing may ask them to message, interview or recruit people. `door`, share links, by-hand answers and the answer website were removed. They are in commit `27b3a5f`.
+- **The product is for one founder with a coding agent.** Nothing may ask them to message, interview or recruit people. `door`, share links, by-hand answers and the answer website were removed. They are in commit `27b3a5f` of our private history.
 - **`fix` was tested before it was built, and it is not being built.** The method and pass mark were written first.
 - **`run` is on hold.** The plan was to build it only if `fix` won.
 
@@ -109,7 +109,7 @@ Two fresh agents reviewed the repo: one followed the README as a first-time user
 - **No fixed order of steps.** The order was our judgement and it chose repairs too often. The agent now compares three sources of customers and must show evidence.
 - **`track` was cut and `listings` stays.** Both lost to plain Claude on the first test. After one repair, on another product, `listings` drew level at 7.0 each and `track` lost again, 6 to 9. Both lost to marketingskills both times. `listings` stays only because the rule compares with plain Claude.
 - **Our Monid code stays for now.** The audit suggested using Monid's own server for agents. That needs a live sign-in that we could not test, so nothing was replaced.
-- **The exam rules were committed before the exam** (commit `546dfb9`). `SKILL.md` was frozen for it. Afterwards two short phrases in it changed: one because `track` was cut, one to say that `--file` can be repeated. `listings`, `signup` and the page reader also changed. The exam was not run again.
+- **The exam rules were committed before the exam** (commit `546dfb9` of our private history, so you cannot check the time here). `SKILL.md` was frozen for it. Afterwards two short phrases in it changed: one because `track` was cut, one to say that `--file` can be repeated. `listings`, `signup` and the page reader also changed. The exam was not run again.
 - **The page reader stays a helper.** It reported old copies as facts once, so the flow now opens the live page again before it finishes.
 - **The public benchmark has prompts, rules and scores, and no answers.** The answers and the judges' comments hold AI remarks about real companies that nobody asked for. They stay on the owner's computer.
 

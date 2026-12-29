@@ -53,6 +53,57 @@ class Report:
         return 2 if UNKNOWN in self.outcomes or not self.outcomes else 0
 
 
+class Embedded(HTMLParser):
+    """Finds other documents inside a page: what stands in an iframe, and a second <html> that a scraper pasted in."""
+
+    def __init__(self, text):
+        super().__init__(convert_charrefs=True)
+        self.lines, self.docs, self.frames, self.cuts, self.loose = [0], [], [], [], None
+        for line in text.split("\n"):
+            self.lines.append(self.lines[-1] + len(line) + 1)
+        self.whole = text
+        self.feed(text)
+        self.close()
+        if self.loose and self.docs and not re.sub(r"</?\w+\s*>", "", text[self.loose[1]:]).strip():
+            self.loose = None  # <html> written twice by mistake: the last </html> belongs to the page itself
+        self.cuts += [self.loose] if self.loose else []
+
+    def here(self):
+        line, column = self.getpos()
+        return self.lines[line - 1] + column
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "html":
+            self.docs.append(self.here())
+        elif tag == "iframe":
+            self.frames.append(self.here() + len(self.get_starttag_text()))
+
+    def handle_startendtag(self, tag, attrs):
+        pass
+
+    def handle_endtag(self, tag):
+        if tag == "iframe" and self.frames:
+            self.cuts.append((self.frames.pop(), self.here()))
+        elif tag == "html" and len(self.docs) > 1:
+            self.cuts += [self.loose] if self.loose else []
+            self.loose = (self.docs.pop(), self.whole.find(">", self.here()) + 1 or len(self.whole))
+        elif tag == "html" and self.docs:
+            self.cuts += [self.loose] if self.loose else []
+            self.docs, self.loose = [], None
+
+
+def own(text):
+    """The page without the documents that are embedded in it. Their tags say nothing about the page."""
+    if not re.search(r"<iframe\b|<html\b.*<html\b", text, re.I | re.S):
+        return text
+    out, at = [], 0
+    for start, end in sorted(Embedded(text).cuts):
+        if start >= at:
+            out.append(text[at:start])
+        at = max(at, end)
+    return "".join(out) + text[at:]
+
+
 class Page(HTMLParser):
     """Pulls readable text, links and in-page anchors out of HTML."""
 
@@ -65,6 +116,9 @@ class Page(HTMLParser):
         self.parts, self.links, self.ids = [], [], set()
         self.hidden = 0
         self.scripts = 0
+
+    def feed(self, data):
+        super().feed(own(data))
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)

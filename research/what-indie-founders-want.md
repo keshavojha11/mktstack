@@ -21,11 +21,11 @@ A thread counts once for each need, so some count twice.
 
 - **Nobody asked for a marketing autopilot.** Several who wanted one had built it themselves. We did not build one.
 - **Automatic articles hurt some people.** They lost their place in Google and stopped.
-- **People want help to find the conversation, not a robot that talks.** So `/mktstack today` writes for you and never posts.
+- **People want help to find the conversation, not a robot that talks.** So `/mktstack` writes for you and never posts.
 - **Approval can fail.** One founder approved so many items a day that they stopped reading them. So the limit is three new conversations a day.
 - **We found no complaint about contradicting pages.** Our site check has no proof of demand. It has proof that such mistakes are common: we found some on every site in our test.
 
-- **The other needs became one small job each day** in `/mktstack today`: signup, one page for search, links, and what brought customers.
+- **The other needs became one small job at a time** in `/mktstack`: signup, one page for search, links, and what brought customers.
 
 ## Limits
 

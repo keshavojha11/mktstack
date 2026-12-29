@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mktstack",
-  "version": "3.1.0",
-  "description": "Finds what your website gets wrong and writes the fix. Looks each day for people who need your product and writes the reply. You post, it never does. Plus 14 marketing skills for solo founders.",
+  "version": "3.2.0",
+  "description": "Give it your address once: it says what it understood, finds what your website gets wrong and writes the fix. After that, type /mktstack for your next step, such as a person who needs your product, with the reply written. You post, it never does. Plus 14 marketing skills for solo founders.",
   "author": {
     "name": "Keshav Ojha",
     "url": "https://github.com/keshavojha11"

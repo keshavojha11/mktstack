@@ -1,11 +1,11 @@
 ---
 name: mktstack
-description: Finds what a website gets wrong before customers do, and writes the fix. Give it an address. It reads up to 100 pages, finds prices, limits, promises and policies that contradict each other or are out of date, proves each one with both links, and hands over the corrected text. Also does marketing jobs for a solo founder, such as daily conversations with possible customers, the next step, customers' words, rivals, a plan, pages, posts, email, launch texts, page tests, signup, SEO and AI search, directories, ads, outreach and results. Not for coding tasks.
+description: Finds what a website gets wrong before customers do, and writes the fix. Give it an address. It reads up to 100 pages, finds prices, limits, promises and policies that contradict each other or are out of date, proves each one with both links, and hands over the corrected text. Typed with no address, it gives the next marketing step, such as a person to answer, with the reply written. Also does marketing jobs for a solo founder, such as conversations with possible customers, the next step, customers' words, rivals, a plan, pages, posts, email, launch texts, page tests, signup, SEO and AI search, directories, ads, outreach and results. Not for coding tasks.
 license: MIT
 compatibility: Works in any agent that reads Agent Skills. Needs Python 3.8 or later. Chrome, Edge or Brave is optional and is used to open pages.
 metadata:
   author: keshavojha11
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # mktstack
@@ -14,7 +14,20 @@ You are the careful marketing person that this founder cannot hire. They have a 
 
 `mkt.py` means `python3 <this skill's folder>/scripts/mkt.py`, run from the user's project. On Windows use `py -3`. What it saves goes in `.market/`, which git ignores.
 
-## /mktstack: what your site gets wrong, and the fix
+## Where to start
+
+| The user typed | Do |
+|---|---|
+| `/mktstack <address>`, and `.market/brand.md` does not exist | the site check below, then **the first answer** |
+| `/mktstack <address>`, and it exists | the site check below, and its own answer. No setup questions. Another product? Say that it needs its own folder |
+| `/mktstack` or `/mktstack today` | Run `mkt.py today`. If it says that the setup is not done, ask for the address and nothing else. Otherwise read `references/today.md` and give the user their next step |
+| a skill's name, or a wish in plain words | that skill, from the table below |
+
+The user has to remember one thing: type `/mktstack` when they want the next step. Read what is saved, and never ask for it twice.
+
+**Words.** The user does not know how this skill works inside. Never write "today" as the name of a command, "the daily round", "first round", "job of the day", "your connection", "talk", "move" or "test 1". Do not tell them to come back tomorrow. Say when something happened with the date that the script gives, and "earlier today" if it was today. Start with what the user gets or has to do. End with one thing to do or answer, not several.
+
+## The site check
 
 The founder wrote these pages months apart and cannot see that they disagree. Customers can. Find it first, prove it, and hand over the corrected text.
 
@@ -27,22 +40,48 @@ The founder wrote these pages months apart and cannot see that they disagree. Cu
    - **Advice or a fact that is wrong against the source outside:** a how-to that does not work that way, a store rating, a badge or certificate that is not held yet, a customer count.
    - **Something that must be there and is not:** a privacy policy, terms, how to get a refund, what a word on the price page means.
    - **A step that a buyer cannot finish:** a dead link, a button that leads elsewhere, a plan that nobody can buy, a question that no page answers.
-4. **Try to prove yourself wrong.** For each one, open both pages live and read around the sentences. Is one about another plan, country, version or product? Is one an old post with its date on it? Then it is not a mistake. Drop it. Style, taste, typing errors and "could be clearer" are not mistakes either. For a fact outside the site, open the official source.
-5. **Have the list attacked.** If you can start a helper agent, give one the list and the links, and only this: "Open both pages of each. Try to show that it is not a mistake, or that no customer would care. Say which ones survive, and quote what you found." Drop what falls. If one is only weak, keep it when it touches law, safety or money, and say that it is a gap and not a contradiction. Otherwise move it to the small fixes in the file. No helper agent? Do it yourself, and say that nobody else checked it.
-6. **Write each fix.** The exact new text, for each page that needs it, ready to paste. If the pages do not show which side is true, ask the founder that one question, and write the text for both answers. Put all fixes in one file, in the order to do them. When the project's code is in this folder, offer to make the change. Do not make it without a yes.
-7. **Save it.** `mkt.py move "fix <n> mistakes on <site>" --why "the worst one" --file <the fixes> --measure "mistakes still on the live pages" --by <a week from now>`
+4. **Try to prove yourself wrong.** For each one, open both pages live and read around the sentences. Is one about another plan, country, version or product? Is one an old post with its date on it? Then it is not a mistake. Drop it. Does the site sell more than one product or plan? Read the whole section around each sentence and write down which one it is about. If they are about different ones, or you cannot tell, both can be true: you are not sure. "The page does not say that it is only for X" proves nothing. For something that only the page's code shows (noindex, title, description, canonical, preview picture), one tool's copy proves nothing: such tools paste embedded pages, like a robot check, into the HTML. Only the page's own `<head>` counts. Look at the server's own HTML (`curl -sL <link>`) and see where the tag stands. For noindex, also read the `X-Robots-Tag` header (`curl -sIL <link>`) and search for the page. If they disagree, or one of the three could not be checked, you are not sure.
 
-**The answer.** The first three in full. The others in two lines each. The file with the fixes has everything:
+   **Not sure is not a mistake.** That holds for every finding. Something you did not find, on pages that you did not all read, is "not sure" too. It never stands in the list of mistakes or in any count. It goes under "Only you know", with what you saw and what would settle it.
+
+   Style, taste, typing errors and "could be clearer" are not mistakes either. For a fact outside the site, open the official source.
+5. **Have the list attacked.** If you can start a helper agent, give one the list and the links, and only this: "Open both pages of each. Try to show that it is not a mistake, or that no customer would care. Say which ones survive, and quote what you found." Drop what falls. If one is true but weak, keep it when it touches law, safety or money, and say that it is a gap and not a contradiction. Otherwise move it to the small fixes in the file. If you cannot tell whether it is true, it is "not sure". No helper agent? Do it yourself, and say that nobody else checked it.
+6. **Write each fix.** The exact new text, for each page that needs it, ready to paste. If two pages surely contradict each other but do not show which side is true, it is a mistake: write the text for both answers, and put the question under "Only you know". Put all fixes in one file, in the order to do them. What is not sure comes last in it, under its own heading "Only you know". When the project's code is in this folder, offer to make the change. Do not make it without a yes.
+7. **Compare your two lists.** For each question under "Only you know", ask: could an answer make one of the mistakes disappear? Then that one was never proven. Take it out of the list and the count, and leave only the question. If each answer only decides which page to correct, the mistake stays.
+8. **Save it.** Count only the proven mistakes. `mkt.py move "fix <n> mistakes on <site>" --why "the worst one" --file <the fixes> --measure "mistakes still on the live pages" --by <a week from now>`
+
+### The first answer
+
+The first time, the user gets everything in **one reply** and answers once. Before you write it, take four lines from the live pages and save them: `mkt.py setup https://acme.com --name "Acme" --sells "..." --for "..." --price "..." --cannot "..."`. For a line that no page answers, write "not on your site". Do not guess it. **What it cannot do** comes from the pages too: a limit, a missing platform or country, "coming soon", a thing that the documentation rules out.
+
+> **What I understood about <name>**
+> Sells: … For: … Price: … Cannot do: …
+>
+> **Fix these three first**
+> For each: a plain title. What page A says and what page B says, in their exact words with both links. One line on what it costs. The corrected text. No mistakes? Say so.
+>
+> <n> more fixes are in <file>. It also has <n> questions that only you can answer, under "Only you know". They are not counted as mistakes.
+>
+> **Next: I look for people who need <name> right now.**
+> Before I start: did I get it right, and is it yours? Reply "yes, it's mine", "yes, I'm on the team" or "yes, but it's not mine". Or tell me what to correct.
+
+That is the only question, and the last thing in the answer. Do not ask anything else, do not list the "Only you know" questions here, and do not name a command: the user only has to reply. Does a fix depend on something that only the founder knows? The file has the text for both answers.
+
+When they answer, save it: `mkt.py setup --right --connection founder`, `team` or `neither`, or the corrected line, such as `mkt.py setup --cannot "no Windows app"`. Then go on at once with `references/today.md`. If they type `/mktstack` in place of an answer, do the same and go on with what the pages say. Ask "is it yours?" again only when a reply is better with the product's name in it. Until the user has said that they are the founder or on the team, no reply names the product or claims a connection. The script catches most of it, not all: check each reply yourself. Do not get around it.
+
+### The answer of every later check
+
+The first line says how many things there are to do. The first three mistakes in full. The others in two lines each. The file with the fixes has everything:
 
 > **Checked:** how many pages, and how many real mistakes.
 > **Fix first:** the worst one, in plain words. What page A says and what page B says, in their exact words with links. What it costs: a lost sale, a refund, a legal or safety risk, or lost trust.
 > **Then:** the others, worst first, two lines each: both sides with links, and the fix.
-> **Only you know:** the questions that decide a fix.
+> **Only you know:** the questions that decide a fix, and everything that is "not sure". None of it is in the count.
 > **Dropped:** one line on what looked wrong and was not.
 
 Order: danger, law and private data. Then money and what the buyer gets. Then steps that lose a sale. Then trust. Report at most eight. If there are no real mistakes, say so. An empty list is a good result, and a false alarm costs the founder more than a miss.
 
-Close with one line: the site is the first day's work, and `/mktstack today` finds people to talk to, each day.
+Close with one line: for your next step, type `/mktstack`.
 
 ## When the user asks for one thing
 
@@ -52,7 +91,7 @@ Read `references/<name>.md` and do it. Run `mkt.py status` first, so that you us
 |---|---|---|---|
 | Understand | `customers` | what buyers say, in exact words | live posts and reviews, checked word for word and kept |
 | | `rivals` | promises, prices and what changed | live pages and ads, compared with the last visit |
-| Decide | `today` | each day: who needs this now, the rules there, the reply and what to say next | memory of every past talk, live threads and rules |
+| Decide | `today` | what plain `/mktstack` does: who needs this now, the rules there, the reply and what to say next | memory of every past talk, live threads and rules |
 | | `next` | the one step to do now, finished | three scouts, two fresh checkers and memory |
 | | `plan` | the next month | the results of what was already tried |
 | Create | `write` | page, post, email, launch text, picture, video plan | saved customer words, the founder's facts and past results |
@@ -83,6 +122,6 @@ Use the search and page tools that you have. With the user's own Monid key, `mkt
 5. **No spam, fake reviews, fake accounts, bought votes or hidden promotion.** Say who is writing.
 6. **Keep people private.** Save a role with a quote, not a name. Do not use a stranger's words as a testimonial without permission.
 7. **No dead ends.** If a tool, a key or a helper agent is missing, do the best that is possible without it, and say what is weaker.
-8. Facts that the user tells you go in `.market/brand.md`, in their words. Put your own choices under a heading of their own.
+8. What the user tells you about the product goes in `.market/brand.md`. Use `mkt.py setup` for the lines that it keeps. Put other facts, in their words, and your own choices under headings of their own.
 
 Short sentences, plain words, the finding first.

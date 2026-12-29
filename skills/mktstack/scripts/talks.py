@@ -18,7 +18,7 @@ ROUND = {"signup": (7, "does signup or checkout still work?"), "seo": (7, "one p
 
 
 def due(done, now):
-    """The one job for today: never done first, then the one that is most late. None if nothing is due."""
+    """The next small job: never done first, then the one that is most late. None if nothing is due."""
     if now in done.values():
         return None
     late = [(name not in done, days(done[name], now) - gap if name in done else 0, -place, name) for place, (name, (gap, _)) in enumerate(ROUND.items()) if name not in done or days(done[name], now) >= gap]
@@ -46,6 +46,112 @@ def days(since, now):
         return (datetime.date.fromisoformat(now) - datetime.date.fromisoformat(since)).days
     except ValueError:
         return 9999
+
+
+# Places that hold many products. Their name is not the product's name.
+SHARED = {"google", "apple", "github", "gumroad", "npmjs", "pypi", "vercel", "netlify", "notion", "youtube", "reddit", "amazon", "etsy", "shopify", "wordpress", "substack", "chromewebstore", "producthunt"}
+LINKS = re.compile(r"https?://|www\.|\b[a-z0-9-]+\.(?:com|io|ai|dev|app|co|net|org|so|sh|gg|xyz|me)\b", re.I)
+WHO = re.compile(r"\b(?:I|we)(?:'m| am|'re| are)? (?:the )?(?:work|build|built|made|make|run|founded|co-?founded|created|founder|maker|connected|part of|on the team)|\b(?:my|our) (?:own )?(?:product|tool|app|company|startup|service|project|shop|team)\b|\bdisclosure\b|\bdisclaimer\b", re.I)
+
+
+def product_names(links, brand=""):
+    """The product's name and addresses, from its own pages and the first heading of brand.md."""
+    names, hosts = set(), set()
+    for link in links:
+        host = re.sub(r"^https?://(www\.)?", "", (link or "").strip().lower()).split("/")[0].split(":")[0]
+        parts = [part for part in host.split(".") if part]
+        if len(parts) < 2:
+            continue
+        label = parts[-3] if len(parts) > 2 and parts[-2] in ("co", "com", "org", "net") else parts[-2]
+        if label not in SHARED:
+            names.add(label)
+            hosts.add(label + "." + host.split(label + ".", 1)[1])
+    title = re.search(r"^# +([^\n(,:|]{2,40})", brand, re.M)
+    if title and title[1].strip().lower() not in ("brand", "product", "about", "notes"):
+        names.add(title[1].strip())
+    return names, hosts
+
+
+def part(text, label):
+    """One part of the file: from its label, in bold or as a heading, to the next label. Text on the label's own line counts."""
+    mark = r"^\s*(?:[-*] )?(?:\*\*|#+ *)"
+    found = re.search(mark + label + r"\b[:*]*(.*?)(?=" + mark + r"(?:They said|Rules here|Post this|We expect|Then say|Stop when)\b|\Z)", text, re.S | re.I | re.M)
+    return found and found[0][len(found[0]) - len(found[1]):]
+
+
+def to_post(text):
+    """Only the words that go out first. The prepared answers may name the product, under their own condition."""
+    found = part(text, "Post this")
+    return text if found is None else found
+
+
+CLAIM = re.compile(r"\b(?:I|we) work (?:on|for)\b(?! (?:the )?weekends?)|\b(?:I|we)(?:['’]m| am|['’]re| are) (?:the |a |one of the )?(?:solo )?(?:founders?|co-?founders?|makers?|developers? (?:of|behind)|creators?|owners? of|authors? of|connected|affiliated|on the team|part of)\b"
+                   r"|\b(?:I|we)(?:['’]ve| have|['’]m| am|['’]re| are)? (?:been )?(?:just )?(?:built|building|build|made|making|make|created|creating|developed|developing|launched|run) (?:a|an|this|our own|something|the) ?(?:\w+ ){0,3}?(?:tool|app|product|service|platform|startup|plugin|extension|site|for (?:exactly )?this)\b", re.I)
+WORKS_AT = re.compile(r"\b(?:I|[Ww]e) work at [A-Z]")  # not "I work at night"
+
+
+def prepared(text):
+    """Our own words in the prepared answers. A question that we expect is not ours, so it does not count."""
+    out = []
+    for label in ("Then say", "We expect"):
+        for line in (part(text, label) or "").splitlines():
+            asked = re.match(r"\s*(?:[-*]|\d+[.)])?\s*\**[\"“]([^\"”]*)[\"”]\**", line)
+            rest = line[asked.end():].strip(" *:") if asked else line
+            out.append(rest if asked and (rest or label == "We expect" or asked[1].rstrip().endswith("?")) else line)
+    return "\n".join(out)
+
+
+def claims(text, names):
+    """The sentence in our own replies that says the writer belongs to the product, or an empty string. Quoted questions do not count."""
+    ours = to_post(text) + "\n" + prepared(text)
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", ours):
+        if CLAIM.search(sentence) or WORKS_AT.search(sentence) or WHO.search(sentence) and names_product(sentence, names):
+            return sentence.strip(" >")
+    return ""
+
+
+def names_product(text, names):
+    for name in names:
+        # A short name can be an ordinary word, such as linear or notion. Then only the written name counts.
+        flags = re.I if len(name) >= 7 else 0
+        if any(re.search(rf"\b{re.escape(form)}\b", text, flags) for form in {name, name.capitalize(), name.upper()} - ({name.lower()} if not flags else set())):
+            return name
+    return ""
+
+
+def maybe_named(text, names):
+    """A short name in small letters. It can be an ordinary word, so a person has to look."""
+    ours = to_post(text) + "\n" + prepared(text)
+    return next((name.lower() for name in names if len(name) < 7 and re.search(rf"\b{re.escape(name.lower())}\b", ours)), "")
+
+
+def check_reply(text, kind, known, connection=""):
+    """The reason that this reply breaks its own kind, or an empty string."""
+    names, hosts = known
+    post = to_post(text)
+    if not post.strip():
+        return "There is no text to post in this file. Put it under **Post this:**"
+    if not names:
+        return "The product's name is not known, so the reply cannot be checked. Give --proof a page on the product's own site, or put its name in the first heading of .market/brand.md, such as: # Acme"
+    own = next((host for host in hosts if host in post.lower()), "")
+    if kind != "link" and (own or LINKS.search(post)):
+        return f"The reply is '{kind}', but it holds a link: {own or LINKS.search(post)[0]}. Take it out, or use --kind link where the rules allow it."
+    if connection not in ("founder", "team"):
+        why = "The user said that they have no connection to the product." if connection == "neither" else "The user did not confirm a connection to the product."
+        claim = claims(text, names)
+        if claim:
+            return f"{why} So no reply may claim one: \"{claim[:120]}\". Take it out, also from the prepared answers."
+        later = prepared(text)
+        if names_product(later, names) or any(host in later.lower() for host in hosts):
+            return f"{why} So the prepared answers may not name it or link to it either. Take it out. Notes for the user go in your answer, not in this file."
+        if kind != "help":
+            return f"{why} So use --kind help, without its name. If they are the founder or on the team, let them say so, then: mkt.py setup --connection founder"
+    named = names_product(post, names)
+    if kind == "help" and named:
+        return f"The reply is 'help', but it names the product: {named}. Take it out, or use --kind name where the rules allow it."
+    if (named or own) and not WHO.search(post):
+        return "The reply names the product and does not say who is writing. Add it in the same sentence, such as \"I work on X\", and only if that is true for the user."
+    return ""
 
 
 def rules_for(rules, place, now):

@@ -34,6 +34,11 @@ TALKS = MARKET / "talks.json"
 RULES = MARKET / "rules.json"
 SKIPPED = MARKET / "skipped.json"
 ROUND = MARKET / "round.json"
+SETUP = MARKET / "setup.json"
+BRAND = MARKET / "brand.md"
+PAGES = (("sells", "Sells"), ("whom", "For"), ("price", "Price"), ("cannot", "Cannot do"))  # the four lines of the first run
+SAID = (("connection", "Connection"), ("best", "Best customer"), ("nothere", "Not here"))
+LATER = ((2, "best", "Who was your best customer so far, and what did they say they needed?"), (4, "nothere", "Is there a place where I may not suggest posting, or something I may not promise?"))
 KINDS = ("clarity", "faceoff")
 JOBS = {
     "Understand": ("customers", "rivals"),
@@ -140,6 +145,11 @@ def flat(text):
     """Forgive different spaces, quote marks and capitals. Nothing else."""
     text = unicodedata.normalize("NFKC", text).translate(str.maketrans("“”‘’–—", "\"\"''--"))
     return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def tidy(text):
+    """One line, with its capitals: for words that we save and show again."""
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def quote_add(args):
@@ -565,9 +575,9 @@ def status(_):
         early = row["by"] and row["by"] > today()
         print(f"\nBEFORE YOU CHOOSE: get the result of {row['id']}. Read {row['measure'] or 'it'} yourself if it is public, or ask the user one question: "
               + ("did it go out, and what do you see so far?" if early else f"did it go out, and what is {row['measure'] or 'the result'} now?") + f" Then: mkt.py result {row['id']} \"...\"")
-    brand = MARKET / "brand.md"
+    brand = BRAND
     if brand.exists():
-        print(f"\nWhat the user told us ({brand}):\n" + brand.read_text(encoding="utf-8").strip()[:3000])
+        print(f"\nWhat we know about the product ({brand}):\n" + brand.read_text(encoding="utf-8").strip()[:3000])
     quotes, tests = read_rows(QUOTES, QUOTE_FIELDS), sorted((MARKET / "tests").glob("*.json"))
     rivals = sorted(folder.name for folder in (MARKET / "rivals").glob("*") if folder.is_dir())
     print(f"\nSaved: {len(quotes)} quotes, {len(rivals)} rival pages, {len(tests)} tests"
@@ -578,9 +588,68 @@ def status(_):
             print("  " + "; ".join(verdict(test)[:-1]))
 
 
+def setup_save(args):
+    """What the first run learned. Every later run reads it, so nobody is asked twice."""
+    known, upgrade = read_json(SETUP, {}), False
+    if known and args.site:
+        host = lambda link: re.sub(r"^www\.", "", urllib.parse.urlsplit(link if "://" in link else "https://" + link).netloc.lower())
+        if host(args.site) != host(known["site"]) and tidy(args.name or "").lower() != known["name"].lower():
+            raise Stop(f"NOT SAVED. This folder is for {known['name']}, {known['site']}. Another product needs its own folder. Did {known['name']} move to a new address? Then give --name \"{known['name']}\" too.", 1)
+    given = {name: tidy(getattr(args, name)) for name, _ in PAGES + SAID if getattr(args, name)}
+    if not known:
+        if not args.site or not args.name:
+            raise Stop("The first time, give the address and --name, and the four lines: --sells, --for, --price and --cannot. For a line that no page answers, write: not on your site", 3)
+        known, upgrade = {"made": today(), "asked": {}, "right": False}, BRAND.exists()
+        known.update({name: "not on your site" for name, _ in PAGES})
+    if args.site:
+        known["site"] = args.site if "://" in args.site else "https://" + args.site
+    if args.name:
+        known["name"] = tidy(args.name)
+    known["right"] = known["right"] or args.right
+    known.update(given)
+    write_json(SETUP, known)
+    lines = [f"# {known['name']}", f"Site: {known['site']}", f"Set up: {known['made']}", "",
+             "## From the live pages" + (", confirmed by the user" if known["right"] else ", not confirmed by the user")] + [f"- {label}: {known[name]}" for name, label in PAGES]
+    lines += ["", "## From the user"] + [f"- {label}: {known.get(name) or 'not answered'}" for name, label in SAID]
+    old = BRAND.read_text(encoding="utf-8") if BRAND.exists() else ""
+    if upgrade:  # a file from an older version, or the user's own: keep every word of it
+        top, *rest = re.split(r"(?m)^(?=## )", re.sub(r"(?m)^## From the (live pages|user)\b", r"## Older notes from the \1", old))
+        top = re.sub(r"\A# [^\n]*\n?", "", top).strip()
+        old = (f"## Older notes\n{top}\n\n" if top else "") + "".join(rest)
+    kept = [part for part in re.split(r"(?m)^(?=## )", old) if part.startswith("## ") and not re.match(r"## From the (live pages|user)\b", part)]
+    write(BRAND, "\n".join(lines) + "\n\n" + "".join(kept))
+    print(f"Saved in {BRAND.as_posix()}. Connection: {known.get('connection') or 'not answered, so no reply may claim one'}.")
+
+
+def when(day):
+    ago = talks.days(day, today())
+    return f"on {day}, " + ("earlier today" if ago <= 0 else "1 day ago" if ago == 1 else f"{ago} days ago")
+
+
+def later_question(known):
+    """One optional question, some days after the setup, and each only once."""
+    since = talks.days(known["made"], today())
+    now = [name for name, day in known["asked"].items() if day == today()]
+    for wait, name, words in LATER:
+        if not known.get(name) and since >= wait and (name in now or not now and name not in known["asked"]):
+            known["asked"][name] = today()
+            write_json(SETUP, known)
+            return name, words
+    return None
+
+
 def talks_today(_):
-    if not (MARKET / "brand.md").exists() and not read_json(TALKS, []):
-        print("FIRST TIME HERE. Do the setup in references/today.md before you search.\n")
+    known = read_json(SETUP, {})
+    if not known and not BRAND.exists() and not read_json(TALKS, []):
+        print("THE SETUP IS NOT DONE. Ask the user for the product's address, and nothing else. Then do the first run in SKILL.md.")
+        return 1
+    if known:
+        print(f"Product: {known['name']}, {known['site']}. What we know is in {BRAND.as_posix()}. Read it. Do not ask for the setup again. The site was first checked {when(known['made'])}.")
+        print({"founder": "The user is the founder.", "team": "The user is on the team.", "neither": "The user has no connection to the product. No reply may name it or claim one."}
+              .get(known.get("connection"), "The user did not say if the product is theirs. No reply may name it or claim a connection. Ask again only when a reply is better with its name in it.") + "\n")
+    else:
+        print(f"This folder is from an older version. Read {BRAND.as_posix()}, then save it once: mkt.py setup <address> --name \"...\" --sells \"...\" --for \"...\" --price \"...\" --cannot \"...\"\n"
+              "Ask at the end of your answer if the product is theirs. Until they say so, no reply may name it or claim a connection.\n")
     print(talks.report(read_json(TALKS, []), read_json(RULES, {}), today()))
     done = read_json(ROUND, {})
     scanned = MARKET / "scan" / "all.md"
@@ -588,8 +657,13 @@ def talks_today(_):
         done["site"] = datetime.date.fromtimestamp(scanned.stat().st_mtime).isoformat()
     if not read_json(MOVES, []) and not any(t["sent"] for t in read_json(TALKS, [])):
         done.setdefault("results", (datetime.date.fromisoformat(today()) - datetime.timedelta(days=1)).isoformat())  # nothing to look back on yet
-    job = talks.due(done, today())
-    print("\nTHE JOB FOR TODAY: " + (f"{job}, {talks.ROUND[job][1]} Then: mkt.py did {job}" if job else "none is due."))
+    first = known.get("made") == today()
+    job = None if first else talks.due(done, today())
+    fixes = next((move["work"][0] for move in read_json(MOVES, []) if not move["closed"] and move["work"] and "mistake" in (move["measure"] + move["what"]).lower()), "")
+    print("\nONE SMALL JOB: " + (f"{job}, {talks.ROUND[job][1]} Then: mkt.py did {job}" if job else f"only if there is nobody to answer. The next fix in {fixes} that the user has not seen in full yet." if fixes else "only if there is nobody to answer. One look at the way to signup or checkout, as a buyer."))
+    question = later_question(known) if known else None
+    if question:
+        print(f"\nYOU MAY ASK ONE THING, at the end: {question[1]} Then: mkt.py setup --{'best-customer' if question[0] == 'best' else 'not-here'} \"their words\"")
     skipped = read_json(SKIPPED, {})
     if skipped:
         print(f"\nALREADY READ AND SKIPPED: {len(skipped)}. Do not open these again:")
@@ -606,14 +680,14 @@ def round_did(args):
 
 def talk_skip(args):
     skipped = read_json(SKIPPED, {})
-    skipped[talks.key(args.link)] = {"why": flat(args.why), "date": today()}
+    skipped[talks.key(args.link)] = {"why": tidy(args.why), "date": today()}
     write_json(SKIPPED, skipped)
     print(f"Saved. {len(skipped)} skipped threads are known.")
 
 
 def rules_save(args):
     rules = read_json(RULES, {})
-    rules[talks.place_key(args.place)] = {"place": args.place.strip(), "words": flat(args.words), "link": args.link or "", "allows": args.allows, "by": args.by, "read": today()}
+    rules[talks.place_key(args.place)] = {"place": args.place.strip(), "words": tidy(args.words), "link": args.link or "", "allows": args.allows, "by": args.by, "read": today()}
     write_json(RULES, rules)
     row = rules[talks.place_key(args.place)]
     print(f"Saved. {row['place']} allows: {' or '.join(talks.allowed(row))}. Good for {talks.AGE} days."
@@ -628,19 +702,21 @@ def talk_add(args):
         datetime.date.fromisoformat(args.posted)
     except ValueError:
         raise Stop("Give the date as 2027-01-05.", 3)
-    row = {"id": next_id(rows, "t"), "link": args.link.strip(), "place": args.place.strip(), "need": flat(args.need), "posted": args.posted, "still_open": args.still_open or "",
-           "solves": flat(args.solves), "proof": args.proof, "kind": args.kind, "reply": args.reply, "state": "ready", "made": today(), "sent": "", "answered": "", "notes": []}
+    row = {"id": next_id(rows, "t"), "link": args.link.strip(), "place": args.place.strip(), "need": tidy(args.need), "posted": args.posted, "still_open": args.still_open or "",
+           "solves": tidy(args.solves), "proof": args.proof, "kind": args.kind, "reply": args.reply, "state": "ready", "made": today(), "sent": "", "answered": "", "notes": []}
     problem = talks.refuse(row, rows, read_json(RULES, {}), today())
     if problem:
         raise Stop("NOT SAVED. " + problem, 1)
-    text = reply.read_text(encoding="utf-8")
-    name = urllib.parse.urlsplit(read_json(SITE, {}).get("url", "")).netloc.lower().replace("www.", "")
-    if args.kind != "link" and name and name in text.lower():
-        raise Stop(f"NOT SAVED. The reply is '{args.kind}', but it holds {name}.", 1)
-    if args.kind == "help" and len(name.split(".")[0]) > 3 and re.search(rf"\b{re.escape(name.split('.')[0])}\b", text, re.I):
-        raise Stop("NOT SAVED. The reply is 'help', but it names the product.", 1)
+    brand, known = BRAND, read_json(SETUP, {})
+    names = talks.product_names([args.proof, known.get("site", ""), read_json(SITE, {}).get("url", ""), *(item["proof"] for item in rows)], brand.read_text(encoding="utf-8") if brand.exists() else "")
+    problem = talks.check_reply(reply.read_text(encoding="utf-8"), args.kind, names, known.get("connection", ""))
+    if problem:
+        raise Stop("NOT SAVED. " + problem, 1)
     write_json(TALKS, rows + [row])
     print(f"{row['id']} saved, not sent. When the user has posted it: mkt.py said {row['id']} sent")
+    word = talks.maybe_named(reply.read_text(encoding="utf-8"), names[0]) if args.kind == "help" else ""
+    if word:
+        print(f"LOOK AGAIN: the text holds the word '{word}'. If it means the product, take it out and save the reply again.")
     unread = talks.rules_for(read_json(RULES, {}), args.place, today())[1]
     if unread:
         print(f"{unread} The user must read them before posting. Say so, with the link.")
@@ -657,7 +733,7 @@ def talk_said(args):
     if args.state in ("answered", "won") and not row["answered"]:
         row["answered"] = today()
     if args.note:
-        row["notes"].append(f"{today()} {flat(args.note)}")
+        row["notes"].append(f"{today()} {tidy(args.note)}")
     write_json(TALKS, rows)
     print(f"{row['id']} is now: {args.state}")
     for name in talks.stopped(rows):
@@ -702,13 +778,16 @@ def build():
 
     opt = lambda *flags, **settings: (flags, settings)
     add("status", status, "what was tried, what came of it, and what is saved. Run this first")
-    add("today", talks_today, "the daily list: open talks, what worked, the rules of each place and the room for new ones")
+    add("setup", setup_save, "save what the first run learned, and later what the user answers", opt("site", nargs="?"), opt("--name", help="the product's name"),
+        opt("--sells"), opt("--for", dest="whom"), opt("--price"), opt("--cannot"), opt("--right", action="store_true", help="the user said that the four lines are right"),
+        opt("--connection", choices=("founder", "team", "neither")), opt("--best-customer", dest="best"), opt("--not-here", dest="nothere"))
+    add("today", talks_today, "what plain /mktstack starts with: open talks, what worked, the rules of each place and the room for new ones")
     add("rules", rules_save, "save what a community allows", opt("place"), opt("--words", required=True, help="the exact rule"), opt("--allows", required=True, choices=sorted(talks.KINDS)),
         opt("--link", help="the rules page"), opt("--by", choices=("page", "user", "guide"), default="page", help="who showed the words: the place's own page, the user, or a guide by someone else"))
     add("talk", talk_add, "save a finished reply to one person", opt("link"), opt("--place", required=True), opt("--posted", required=True, help="the day the person wrote, such as 2027-01-05"),
         opt("--need", required=True, help="their exact words"), opt("--solves", required=True, help="what they can do today that solves it"), opt("--proof", required=True, help="the live page that shows it"),
         opt("--reply", required=True, help="the file with the reply"), opt("--kind", required=True, choices=sorted(talks.KINDS)), opt("--still-open", help="why an old thread is still open"))
-    add("did", round_did, "the job of the day is done", opt("job", choices=list(talks.ROUND)))
+    add("did", round_did, "the small job is done", opt("job", choices=list(talks.ROUND)))
     add("skip", talk_skip, "remember a thread that was read and left out", opt("link"), opt("--why", required=True))
     add("said", talk_said, "say what came of a talk", opt("id"), opt("state", choices=talks.STATES[1:]), opt("--note"))
     add("look", look_now, "read the live page and this folder", opt("url", nargs="?"), opt("--kind", choices=sorted(look.GOALS), help="the kind of business, if the guess was wrong"))

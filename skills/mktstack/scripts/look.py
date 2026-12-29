@@ -61,7 +61,12 @@ SIGNUP_EVENT = re.compile(r"(capture|track|logEvent|gtag|plausible|umami\.track|
 
 
 class Head(HTMLParser):
-    """Collects the parts of a page that search engines and link previews use."""
+    """Collects the parts of a page that search engines and link previews use.
+
+    Title, description, robots and canonical count only in the page's own head, as in a browser.
+    """
+
+    HEAD = {"html", "head", "title", "meta", "link", "script", "style", "base", "noscript", "template"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -70,21 +75,33 @@ class Head(HTMLParser):
         self.email_field = self.waitlist = False
         self.buttons, self.scripts, self.types = [], [], set()
         self.open, self.svg, self.quiet = [], 0, 0
+        self.in_head, self.noscript, self.late = True, 0, set()  # late: named in the body, where scripts may still move it from
+
+    def feed(self, data):
+        super().feed(check.own(data))
 
     def handle_starttag(self, tag, attrs):
         attrs = {name: value or "" for name, value in attrs}
+        if tag == "noscript":
+            self.noscript += 1
+        elif tag not in self.HEAD and not self.noscript and not self.quiet:
+            self.in_head = False
+        mine = self.in_head and not self.noscript and not self.quiet
         if tag == "svg":
             self.svg += 1
         elif tag in ("script", "style", "template"):
             self.quiet += 1
         elif tag == "html":
-            self.lang = attrs.get("lang", "")
+            self.lang = self.lang or attrs.get("lang", "")
         elif tag == "meta":
             name = (attrs.get("name") or attrs.get("property") or "").lower()
-            if name:
+            if name and not mine:
+                self.late.add(name)
+            elif name:
                 self.meta.setdefault(name, attrs.get("content", "").strip())
         elif tag == "link" and "canonical" in attrs.get("rel", "").lower():
-            self.canonical = attrs.get("href", "")
+            if mine:
+                self.canonical = self.canonical or attrs.get("href", "")
         elif tag == "input" and attrs.get("type", "").lower() == "email":
             self.email_field = True
         if attrs.get("itemtype"):
@@ -96,7 +113,10 @@ class Head(HTMLParser):
         if tag == "a" and attrs.get("href"):
             self.open.append(["a", attrs["href"].strip(), attrs.get("aria-label", "")])
         elif tag in ("title", "h1") and not self.svg:  # an svg icon can hold its own <title>
-            self.open.append([tag, "", ""])
+            if tag == "h1" or mine:
+                self.open.append([tag, "", ""])
+            elif not self.quiet:
+                self.late.add(tag)
         elif tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
             self.open.append(["script", "", ""])
 
@@ -106,6 +126,10 @@ class Head(HTMLParser):
                 item[2] += data
 
     def handle_endtag(self, tag):
+        if tag == "noscript":
+            self.noscript = max(0, self.noscript - 1)
+        elif tag == "head" and not self.quiet:
+            self.in_head = False
         if tag == "svg":
             self.svg = max(0, self.svg - 1)
         elif tag in ("script", "style", "template"):
@@ -463,14 +487,30 @@ def find_trackers(url, body, requests, head, facts, unknown, goal):
     unknown.append(f"analytics: this check recognised none. Many tools load later or have other names, so do not tell the user that {goal} are not counted. Ask")
 
 
+def robots_of(head):
+    return head.meta.get("robots", ""), head.meta.get("googlebot", "")
+
+
+def may_list(*rules):
+    """May search engines list the page? False for noindex, True where the page says so itself, None if it says nothing."""
+    said = set(re.split(r"[\s,:]+", re.sub(r"max-image-preview:\s*none", "", ",".join(rules).lower())))
+    return False if said & {"noindex", "none"} else True if said & {"index", "all"} else None
+
+
 def check_search(url, headers, head, raw, text, facts, problems, unknown, notes, headline):
     if is_local(url):
         unknown.append("search checks: this page is only on your computer")
         return
-    rules = ",".join([head.meta.get("robots", ""), head.meta.get("googlebot", ""), str(headers.get("X-Robots-Tag") or "")]).lower()
-    rules = re.sub(r"max-image-preview:\s*none", "", rules)
-    if "noindex" in rules or "none" in re.split(r"[\s,:]+", rules):
-        problems.append(("seo", True, "The page tells search engines not to list it (noindex)."))
+    sent = Head()
+    sent.feed(raw)
+    listed = {"the X-Robots-Tag header": may_list(str(headers.get("X-Robots-Tag") or "")), "the server's HTML": may_list(*robots_of(sent)), "the page after its scripts run": may_list(*robots_of(head))}
+    blocks = [place for place, answer in listed.items() if answer is False]
+    server = [place for place in blocks if "scripts" not in place]
+    against = [place for place, answer in listed.items() if answer is True] + (["the page after its scripts run"] if blocks == ["the server's HTML"] else [])
+    if server and not against:
+        problems.append(("seo", True, f"The server tells search engines not to list this page: noindex, in {' and in '.join(server)}. Search for the page before you report it. If it is shown, you are not sure: put it under 'Only you know'."))
+    elif blocks:
+        unknown.append(f"noindex: not sure. It stands in {' and in '.join(blocks)}, but not in {' and in '.join(against or ['what the server sends'])}. Put it under 'Only you know', not among the mistakes")
     root = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(url))
     status, _, robots = get(root + "/robots.txt")
     maps = []
@@ -500,6 +540,11 @@ def check_search(url, headers, head, raw, text, facts, problems, unknown, notes,
         facts.append(f"the sitemap lists {len(notes['pages']):,} pages. Search .market/site/pages.txt before you suggest a new page")
     missing = [name for name, value in (("title", head.title), ("description", head.meta.get("description")),
                                         ("main headline (h1)", headline), ("preview picture (og:image)", head.meta.get("og:image"))) if not value]
+    names = {"title": "title", "description": "description", "preview picture (og:image)": "og:image"}
+    late = [name for name in missing if names.get(name) in head.late]
+    if late:
+        unknown.append(f"{', '.join(late)}: not sure. Found in the body and not in the head. Scripts may move it")
+    missing = [name for name in missing if name not in late]
     if missing:
         problems.append(("seo", False, "The page has no " + ", ".join(missing) + "."))
     for block in head.data:

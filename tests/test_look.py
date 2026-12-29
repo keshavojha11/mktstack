@@ -23,6 +23,8 @@ GOOD = f"""<!doctype html><html lang="en"><head><title>Tidepay</title><meta name
 <meta property="og:image" content="/a.png"><script type="application/ld+json">{{"@type":"Product"}}</script></head>
 <body><svg><title>Icon</title></svg><h1>Get <b>paid</b></h1>{TEXT}<p>$9 a month</p><a href="/signup">Start free trial</a><a href="/about">About</a>
 <script src="/posthog-js.js"></script></body></html>"""
+CHECKING = """<!DOCTYPE html><html lang="de"><head><meta name="robots" content="noindex, nofollow"><title>Checking your Browser</title>
+<meta name="description" content="wrong"><link rel="canonical" href="https://other.example/"></head><body><h1>Wait</h1><a href="/wrong">x</a></body></html>"""
 BARE = f"<html><body>{TEXT}<a href='/gone'>Sign up</a><a href='/lost'>Docs</a></body></html>"
 SHELL = f"<html><body><div id=a></div><script>document.getElementById('a').innerHTML = `<h1>Made by script</h1>{TEXT}<a href='/signup'>Join</a>`</script></body></html>"
 
@@ -40,6 +42,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         pages = {"/": GOOD, "/bare": BARE, "/shell": SHELL, "/signup": f"<h1>Sign up</h1>{TEXT}<input>", "/about": f"<h1>About</h1>{TEXT}",
                  "/noindex": GOOD.replace("<title>", '<meta name="robots" content="NOINDEX, follow"><title>'),
+                 "/embedded": GOOD.replace("<h1>", f"<div>{CHECKING}</div><h1>"), "/framed": GOOD.replace("<h1>", f"<iframe src='/x'>{CHECKING}</iframe><h1>"),
                  "/badjson": GOOD.replace('{"@type":"Product"}', "{oops"), "/robots.txt": self.robots, "/sitemap.xml": self.sitemap,
                  "/posthog-js.js": "1",
                  "/gap": GOOD.replace("/signup", "/unfinished"), "/unfinished": f"<h1>Join</h1>{TEXT}[NEEDS: the form]",
@@ -128,11 +131,45 @@ class PageTest(Offline):
         self.assertNotIn("Umami", facts)
 
     def test_noindex_is_urgent_in_the_page_and_in_the_header(self):
-        self.assertIn(("seo", True, "The page tells search engines not to list it (noindex)."), self.see("/noindex")[1])
+        _, problems, unknown = self.see("/noindex")
+        self.assertTrue(any(kind == "seo" and urgent and "noindex, in the server's HTML" in text and "Search for the page" in text for kind, urgent, text in problems))
+        self.assertFalse([line for line in unknown if "noindex" in line])
         with mock.patch.object(Handler, "headers_sent", {"X-Robots-Tag": "none"}):
             self.assertTrue(any(urgent for _, urgent, _ in self.see("/")[1]))
         with mock.patch.object(Handler, "headers_sent", {"X-Robots-Tag": "max-image-preview: none"}):
             self.assertEqual(self.see("/")[1], [])
+
+    def test_embedded_documents_say_nothing_about_the_page(self):
+        for path in ("/embedded", "/framed"):
+            facts, problems, unknown = self.see(path)
+            self.assertEqual([], problems, path)
+            self.assertNotIn("noindex", " ".join(facts + unknown))
+        for page in (GOOD.replace("<h1>", CHECKING + "<h1>"), GOOD.replace("<h1>", f"<iframe>{CHECKING}</iframe><h1>"), GOOD.replace("<h1>", CHECKING.replace("<!DOCTYPE html>", "") + "<h1>")):
+            head = look.Head()
+            head.feed(page)
+            self.assertEqual(("Tidepay", "d", "", "en", ["Get paid"]), (head.title, head.meta["description"], head.canonical, head.lang, head.h1))
+            self.assertNotIn("robots", head.meta)
+            self.assertNotIn("/wrong", [link for link, _ in head.links])
+            self.assertNotIn("Wait", look.words(page))
+            self.assertIn("$9 a month", look.words(page))  # what stands after it is kept
+
+    def test_only_the_head_counts(self):
+        head = look.Head()
+        head.feed('<html><head><title>Own</title><noscript><meta name="robots" content="noindex"></noscript><link rel="canonical" href="/own"></head><body><meta name="robots" content="noindex"><title>No</title><link rel="canonical" href="/no"></body></html>')
+        self.assertEqual(("Own", "/own", {}), (head.title, head.canonical, head.meta))
+        head = look.Head()
+        head.feed("<html><html><head><title>Twice</title></head><body><h1>Kept</h1></body></html>")  # a tag written twice is no second page
+        self.assertEqual(("Twice", ["Kept"]), (head.title, head.h1))
+
+    def test_noindex_is_not_sure_when_the_places_disagree(self):
+        plain, blocked, open_ = GOOD, GOOD.replace("<title>", '<meta name="robots" content="noindex"><title>'), GOOD.replace("<title>", '<meta name="robots" content="index, follow"><title>')
+        for header, raw, shown, found in (("", plain, blocked, "unknown"), ("", blocked, plain, "unknown"), ("noindex", open_, open_, "unknown"),
+                                          ("", blocked, blocked, "problem"), ("noindex", plain, plain, "problem"), ("", open_, open_, "")):
+            head, problems, unknown = look.Head(), [], []
+            head.feed(shown)
+            with mock.patch.object(look, "get", return_value=(404, {}, "")):
+                look.check_search("https://tide.example/", {"X-Robots-Tag": header}, head, raw, TEXT, [], problems, unknown, {}, True)
+            self.assertEqual(found, "problem" if any("noindex" in row[2] for row in problems) else "unknown" if any("noindex: not sure" in line for line in unknown) else "")
 
     def test_blocked_crawlers(self):
         with mock.patch.object(Handler, "robots", "User-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: GPTBot\nDisallow: /\n"):
